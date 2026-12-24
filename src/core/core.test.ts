@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { MU0, SAMPLES } from './constants'
-import { A_DEFAULT, X_RANGE, buildA, dPhiDXA, emfA, handA, phiA } from './magnetCoil'
+import { A_DEFAULT, X_RANGE, buildA, coilPositions, dPhiDXA, emfA, handA, phiA } from './magnetCoil'
 import { B_DEFAULT, X0_RAIL, buildB, circuitOf, handRails, simulateRails } from './rails'
 import { cumTrapz, gauss, gridStep, niceLim, resample, timeTicks, valueAt } from './series'
 
@@ -32,7 +32,14 @@ describe('series', () => {
     gauss(y, 4).forEach((v) => close(v, 3, 1e-12))
   })
   it('resample は終わりの値を保つ', () => {
-    const y = resample([{ t: 0, x: 0 }, { t: 1, x: 1 }], 10, 1)
+    const y = resample(
+      [
+        { t: 0, x: 0 },
+        { t: 1, x: 1 },
+      ],
+      10,
+      1,
+    )
     expect(y.length).toBe(SAMPLES + 1)
     close(valueAt(y, 0.01, 0.5), 0.5)
     expect(last(y)).toBe(1)
@@ -46,7 +53,7 @@ describe('場面A：磁石とコイル', () => {
   })
   it('既定値で Φ の最大は約 31 μWb、一定の速さでの V の最大は約 2.7 mV', () => {
     close(phiA(0, p) * 1e6, 31.4, 2e-3)
-    close(Math.max(...buildA(p, 'const').s.V) * 1e3, 2.70, 5e-3)
+    close(Math.max(...buildA(p, 'const').s.V) * 1e3, 2.7, 5e-3)
   })
   it('dΦ/dX は数値微分と一致する', () => {
     for (const X of [-0.03, -0.01, 0.004, 0.02]) {
@@ -99,6 +106,48 @@ describe('場面A：磁石とコイル', () => {
     const ref = buildA(p, 'const')
     // 中央付近（端の平滑化の影響を除く）で比べる
     for (const t of [4, 4.6, 5.4, 6]) close(valueAt(run.s.V, run.dt, t), valueAt(ref.s.V, ref.dt, t), 0.05)
+  })
+})
+
+describe('場面A：コイルを複数にする', () => {
+  const p = { ...A_DEFAULT, coils: 3, spacing: 0.1 }
+  const peaksOf = (run: ReturnType<typeof buildA>, k: number) => ({ max: Math.max(...run.s[`V${k}`]), min: Math.min(...run.s[`V${k}`]) })
+  it('コイルの位置：一定の速さは原点を中心に、落下は原点から下へ並ぶ', () => {
+    expect(coilPositions(p, 'const').map((c) => Number(c.toFixed(6)))).toEqual([-0.1, 0, 0.1])
+    expect(coilPositions(p, 'fall').map((c) => Number(c.toFixed(6)))).toEqual([0, 0.1, 0.2])
+    expect(coilPositions(p, 'spring')).toEqual([0])
+    expect(coilPositions(p, 'hand')).toEqual([0])
+  })
+  it('合計は、コイルごとの値の和', () => {
+    const run = buildA(p, 'fall')
+    for (const i of [10, 400, 800]) {
+      close(run.s.V[i], run.s.V0[i] + run.s.V1[i] + run.s.V2[i], 1e-9)
+      close(run.s.phi[i], run.s.phi0[i] + run.s.phi1[i] + run.s.phi2[i], 1e-9)
+    }
+  })
+  it('一定の速さ：時間軸がのび、3つの山は同じ高さで、等しい時間間隔で並ぶ', () => {
+    const run = buildA(p, 'const')
+    expect(run.tMax).toBe(20)
+    close(run.dur, 0.4 / p.v, 1e-9)
+    const h = [0, 1, 2].map((k) => peaksOf(run, k).max)
+    close(h[0], h[1], 1e-3)
+    close(h[1], h[2], 1e-3)
+    // 中心を通る時刻（V の符号が変わる時刻）は 5 s ずつずれる
+    const cross = [0, 1, 2].map((k) => {
+      const V = run.s[`V${k}`]
+      const i = V.findIndex((y, j) => j > 0 && V[j - 1] < 0 && y >= 0)
+      return i * run.dt
+    })
+    close(cross[1] - cross[0], 0.1 / p.v, 1e-2)
+    close(cross[2] - cross[1], 0.1 / p.v, 1e-2)
+  })
+  it('落下：下のコイルほど山が高く、間隔が短い', () => {
+    const run = buildA(p, 'fall')
+    const h = [0, 1, 2].map((k) => peaksOf(run, k).max)
+    expect(h[1]).toBeGreaterThan(h[0])
+    expect(h[2]).toBeGreaterThan(h[1])
+    const tPeak = [0, 1, 2].map((k) => run.s[`V${k}`].indexOf(h[k]) * run.dt)
+    expect(tPeak[2] - tPeak[1]).toBeLessThan(tPeak[1] - tPeak[0])
   })
 })
 

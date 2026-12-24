@@ -114,7 +114,8 @@ export function PlotView(p: PlotProps) {
       const step = gridStep(Math.max(Math.abs(p.lo), Math.abs(p.hi)))
       const k0 = Math.ceil(p.lo / step - 1e-9)
       const k1 = Math.floor(p.hi / step + 1e-9)
-      const every = k1 - k0 > 8 ? 2 : 1
+      // 数字を書く間隔：範囲の半分（1・2・5 系列の範囲なら、きりのよい数になる）。少なければ方眼ごと
+      const lab = k1 - k0 > 6 ? Math.max(Math.abs(p.lo), Math.abs(p.hi)) / 2 : step
       for (let k = k0; k <= k1; k++) {
         const v = k * step
         g.strokeStyle = k === 0 ? '#64748b' : '#e8edf2'
@@ -123,7 +124,7 @@ export function PlotView(p: PlotProps) {
         g.moveTo(ML, py(v) + 0.5)
         g.lineTo(w - MR, py(v) + 0.5)
         g.stroke()
-        if (k % every === 0) {
+        if (Math.abs(v / lab - Math.round(v / lab)) < 1e-6) {
           g.fillStyle = '#475569'
           g.textAlign = 'right'
           g.fillText(tickText(v), ML - 5, py(v))

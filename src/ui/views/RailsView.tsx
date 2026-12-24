@@ -137,7 +137,6 @@ export function RailsView(p: Props) {
           正の向き n（{p.flip ? '裏→表' : '表→裏'}）・回路は{p.flip ? '反時計回り' : '時計回り'}が正
         </text>
       </g>
-
     </svg>
   )
 }

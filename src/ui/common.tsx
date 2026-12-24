@@ -37,7 +37,19 @@ export function Toggle({ on, onClick, children, disabled, title }: { on: boolean
 }
 
 /** いくつかの中から1つをえらぶボタンの並び */
-export function Segmented<T extends string>({ value, options, onChange, label, disabled }: { value: T; options: [T, string, boolean?][]; onChange: (v: T) => void; label: string; disabled?: boolean }) {
+export function Segmented<T extends string>({
+  value,
+  options,
+  onChange,
+  label,
+  disabled,
+}: {
+  value: T
+  options: [T, string, boolean?][]
+  onChange: (v: T) => void
+  label: string
+  disabled?: boolean
+}) {
   return (
     <div className="inline-flex max-w-full flex-wrap overflow-hidden rounded-lg border border-slate-300" role="group" aria-label={label}>
       {options.map(([v, text, off]) => (
@@ -60,7 +72,27 @@ export function Card({ children, className = '' }: { children: ReactNode; classN
 }
 
 /** つまみで値を変える。表示用の値（単位つき）で受け渡す */
-export function Slider({ label, value, min, max, step, unit, digits = 0, onChange, disabled }: { label: string; value: number; min: number; max: number; step: number; unit: string; digits?: number; onChange: (v: number) => void; disabled?: boolean }) {
+export function Slider({
+  label,
+  value,
+  min,
+  max,
+  step,
+  unit,
+  digits = 0,
+  onChange,
+  disabled,
+}: {
+  label: string
+  value: number
+  min: number
+  max: number
+  step: number
+  unit: string
+  digits?: number
+  onChange: (v: number) => void
+  disabled?: boolean
+}) {
   return (
     <label className={`flex min-w-0 flex-1 basis-40 flex-col text-sm ${disabled ? 'opacity-40' : ''}`}>
       <span className="flex justify-between gap-2 text-slate-700">
@@ -69,7 +101,17 @@ export function Slider({ label, value, min, max, step, unit, digits = 0, onChang
           {fmt(value, digits)} {unit}
         </b>
       </span>
-      <input type="range" min={min} max={max} step={step} value={value} disabled={disabled} onChange={(e) => onChange(Number(e.target.value))} aria-label={label} className="h-9 min-w-0 accent-[#0072b2]" />
+      <input
+        type="range"
+        min={min}
+        max={max}
+        step={step}
+        value={value}
+        disabled={disabled}
+        onChange={(e) => onChange(Number(e.target.value))}
+        aria-label={label}
+        className="h-9 min-w-0 accent-[#0072b2]"
+      />
     </label>
   )
 }
